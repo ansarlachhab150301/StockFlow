@@ -1,9 +1,12 @@
+using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
+using StockFlow.Api.DTOs;
 using StockFlow.Api.Models;
 namespace StockFlow.Api.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 public class ProductsController : ControllerBase
 {
     private static readonly List<Product> _products =
@@ -12,14 +15,53 @@ public class ProductsController : ControllerBase
         new() { Id = 2, Sku = "PRD-002", Name = "Souris sans fil", Price = 59.00m, Quantity = 3 },
         new() { Id = 3, Sku = "PRD-003", Name = "Écran 27 pouces", Price = 899.00m, Quantity = 8 }
     ];
+    private int _nextId = _products.Max(p => p.Id) + 1;
+    /// <summary>Liste les produits, filtrables par nom et sku.</summary>
+    /// <param name="search"></param>
+    /// <param name="activeOnly"></param>
+    /// <returns></returns>
     [HttpGet]
-    public ActionResult<IEnumerable<Product>> GetAll() => Ok(_products);
+    public ActionResult<IEnumerable<ProductReadDto>> GetAll([FromQuery] string? search, [FromQuery] bool activeOnly = true)
+    { //filtrer _products, puis Select(p => p.ToReadDto())
+      //add filtering by search and activeOnly
+        var filteredProducts = _products.AsEnumerable();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            filteredProducts = filteredProducts.Where(p => p.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+            p.Sku.Contains(search, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var result = filteredProducts.Where(p => p.IsActive == activeOnly).Select(p => p.ToReadDto());
+        return Ok(result);
+    }
     [HttpGet("{id:int}")]
-    public ActionResult<Product> GetById(int id)
+    public ActionResult<ProductReadDto> GetById(int id)
     {
         var p = _products.FirstOrDefault(x => x.Id == id);
-        return p is null ? NotFound() : Ok(p);
+        return p is null
+        ? Problem(statusCode: 404, title: "Produit introuvable")
+        : Ok(p.ToReadDto());
     }
+
+    [HttpPost]
+    public ActionResult<ProductReadDto> Create(ProductCreateDto dto)
+    {
+        if (_products.Any(p => p.Sku.Equals(dto.Sku, StringComparison.OrdinalIgnoreCase))) return Problem(statusCode: 409, title: "SKU déjà utilisé");
+
+        var product = new Product
+        {
+            Id = _nextId,
+            Sku = dto.Sku.ToUpperInvariant(),
+            Name = dto.Name,
+            Price = dto.Price,
+            Quantity = dto.Quantity
+        };
+        _products.Add(product);
+        return CreatedAtAction(nameof(GetById),
+        new { id = product.Id, version = "1.0" },
+        product.ToReadDto());
+    }
+
     [HttpGet("sku/{sku}")]
     public ActionResult<Product> GetBySku(string sku)
     {
@@ -27,5 +69,16 @@ public class ProductsController : ControllerBase
         x.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
         return p is null ? NotFound() : Ok(p);
     }
-    
+
+    [HttpPut("{id:int}")]
+    public IActionResult Update(int id, ProductUpdateDto dto)
+    {
+        var p = _products.FirstOrDefault(x => x.Id == id);
+        if (p is null) return NotFound();
+        p.Name = dto.Name; p.Price = dto.Price;
+        p.ReorderLevel = dto.ReorderLevel; p.IsActive = dto.IsActive;
+        return NoContent();
+    }
+    [HttpDelete("{id:int}")]
+    public IActionResult Delete(int id) => _products.RemoveAll(x => x.Id == id) == 0 ? NotFound() : NoContent();
 }
