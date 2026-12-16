@@ -17,4 +17,7 @@ public record ProductCreateDto
     
     [Range(0, int.MaxValue)] 
     public int Quantity { get; init; }
+    public string? Description { get; set; }
+    [StringLength(50)]
+    public string Barcode { get; set; } = string.Empty;
 }
