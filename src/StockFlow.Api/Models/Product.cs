@@ -12,4 +12,9 @@ public bool IsActive { get; set; } = true;
 public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 public DateTime? UpdatedAt { get; set; }
 public string Barcode { get; set; } = string.Empty;
+
+public int CategoryId { get; set; }
+public Category Category { get; set; } = null!;
+public ICollection<ProductSupplier> ProductSuppliers { get; set; } = [];
+public ICollection<StockMovement> StockMovements { get; set; } = [];
 }

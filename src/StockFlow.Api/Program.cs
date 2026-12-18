@@ -2,6 +2,7 @@
 using Asp.Versioning;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using StockFlow.Api.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,8 @@ if (builder.Environment.IsDevelopment())
 options.EnableSensitiveDataLogging();
 });
 
+builder.Services.AddScoped<IUnitOfWork>(sp => (IUnitOfWork)sp.GetRequiredService<AppDbContext>());
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
 // Build application
 var app = builder.Build();
 
@@ -58,3 +61,7 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+internal interface IUnitOfWork
+{
+}

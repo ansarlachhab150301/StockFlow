@@ -5,9 +5,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 : DbContext(options)
 {
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<Category> Categories => Set<Category>();
+    
     protected override void OnModelCreating(ModelBuilder mb)
     {
+        mb.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
         mb.Entity<Product>(e =>
+
         {
             e.Property(p => p.Sku).HasMaxLength(20).IsRequired();
             e.HasIndex(p => p.Sku).IsUnique();
@@ -48,6 +52,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 CreatedAt = seedDate,
                 Barcode = "BRC-003"
             });
+        });
+        mb.Entity<Category>(e =>
+        {
+            e.Property(c => c.Name).HasMaxLength(100).IsRequired();
+            
         });
     }
 

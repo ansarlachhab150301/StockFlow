@@ -45,22 +45,22 @@ public class ProductsController(AppDbContext db) : ControllerBase
             product = p.ToReadDto()
         });
     }
-    [HttpPost] 
+    [HttpPost]
     public async Task<IActionResult> Create(ProductCreateDto dto)
-     {
-          var p = new Product
-          {
-                Sku = dto.Sku,
-                Name = dto.Name,
-                Description = dto.Description,
-                Price = dto.Price,
-                Quantity = dto.Quantity,
-                Barcode = dto.Barcode
-          };
-          db.Products.Add(p); // entité suivie
-          await db.SaveChangesAsync(); // INSERT
-          return CreatedAtAction(nameof(GetById), new { id = p.Id }, p.ToReadDto());
-     }
+    {
+        var p = new Product
+        {
+            Sku = dto.Sku,
+            Name = dto.Name,
+            Description = dto.Description,
+            Price = dto.Price,
+            Quantity = dto.Quantity,
+            Barcode = dto.Barcode
+        };
+        db.Products.Add(p); // entité suivie
+        await db.SaveChangesAsync(); // INSERT
+        return CreatedAtAction(nameof(GetById), new { id = p.Id }, p.ToReadDto());
+    }
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
@@ -75,4 +75,24 @@ public class ProductsController(AppDbContext db) : ControllerBase
             message = $"Produit {p.Name} supprimé avec succès."
         });
     }
+
+    [HttpPost("{productId:int}/movements")]
+    public async Task<IActionResult> movementStock(int productId, ProductCreateDto dto)
+    {
+        if (dto.Quantity <= 0)
+        {
+            return Problem(statusCode: 422, title: "Quantité invalide");
+        }
+        var p = await db.Products.FindAsync(productId); // entité suivie
+        if (p is null) return NotFound();
+        p.Quantity += dto.Quantity;
+        p.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(); // UPDATE ciblé
+        return Ok(new
+        {
+            message = "Mouvement de stock enregistré avec succès",
+            product = p.ToReadDto()
+        });
+    }
+
 }
