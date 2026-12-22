@@ -129,7 +129,7 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                         {
                             Id = 1,
                             Barcode = "BRC-001",
-                            CategoryId = 0,
+                            CategoryId = 1,
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             Name = "Clavier mécanique",
@@ -142,7 +142,7 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                         {
                             Id = 2,
                             Barcode = "BRC-002",
-                            CategoryId = 0,
+                            CategoryId = 2,
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             Name = "Souris sans fil",
@@ -155,7 +155,7 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                         {
                             Id = 3,
                             Barcode = "BRC-003",
-                            CategoryId = 0,
+                            CategoryId = 3,
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             Name = "Écran 27 pouces",

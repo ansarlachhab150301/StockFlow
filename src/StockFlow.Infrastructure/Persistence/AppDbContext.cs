@@ -58,7 +58,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                     Price = 189.90m,
                     Quantity = 25,
                     CreatedAt = seedDate,
-                    Barcode = "BRC-001"
+                    Barcode = "BRC-001",
+                    CategoryId = 1
                 },
                 new Product
                 {
@@ -68,7 +69,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                     Price = 59.00m,
                     Quantity = 3,
                     CreatedAt = seedDate,
-                    Barcode = "BRC-002"
+                    Barcode = "BRC-002",
+                    CategoryId = 2
                 },
                 new Product
                 {
@@ -78,7 +80,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                     Price = 899.00m,
                     Quantity = 8,
                     CreatedAt = seedDate,
-                    Barcode = "BRC-003"
+                    Barcode = "BRC-003",
+                    CategoryId = 3
                 }
             );
         });
