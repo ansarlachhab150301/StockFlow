@@ -18,6 +18,7 @@ public class DomainExceptionHandler : IExceptionHandler
 
         var (status, title) = ex switch
         {
+            UnauthorizedException => (StatusCodes.Status401Unauthorized, "Authentification refusée"),
             NotFoundException =>
                 (404, "Ressource introuvable"),
 

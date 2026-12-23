@@ -8,11 +8,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Category> Categories => Set<Category>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
-    public async Task<int> SaveChangesAsync(
-        CancellationToken ct = default)
+    public override Task<int> SaveChangesAsync(
+    CancellationToken cancellationToken = default)
     {
-        return await base.SaveChangesAsync(ct);
+        return base.SaveChangesAsync(cancellationToken);
     }
 
     protected override void OnModelCreating(ModelBuilder mb)
@@ -91,6 +94,29 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(c => c.Name)
                 .HasMaxLength(100)
                 .IsRequired();
+        });
+
+        mb.Entity<StockMovement>(entity =>
+        {
+            entity.HasKey(m => m.Id);
+
+            entity.Property(m => m.Type)
+                .HasConversion<int>();
+
+            entity.Property(m => m.Reason)
+                .HasMaxLength(500);
+
+            // Relation Product - StockMovement
+            entity.HasOne(m => m.Product)
+                .WithMany(p => p.Movements)
+                .HasForeignKey(m => m.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Relation User - StockMovement
+            entity.HasOne(m => m.User)
+                .WithMany()
+                .HasForeignKey(m => m.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

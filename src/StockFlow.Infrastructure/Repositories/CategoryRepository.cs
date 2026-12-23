@@ -1,12 +1,20 @@
-namespace StockFlow.Infrastructure.Repositories;
+
+
 using Microsoft.EntityFrameworkCore;
 using StockFlow.Application.Interfaces;
 using StockFlow.Domain.Entities;
 using StockFlow.Domain.Exceptions;
-
+namespace StockFlow.Infrastructure.Repositories;
 public class CategoryRepository(AppDbContext db) : ICategoryRepository
 {
-
+    public async Task<IReadOnlyList<Category>> GetAllAsync(
+    CancellationToken ct)
+    {
+        return await db.Categories
+            .AsNoTracking()
+            .OrderBy(c => c.Name)
+            .ToListAsync(ct);
+    }
     public async Task<Category?> GetByIdAsync(int id, CancellationToken ct)
     {
         return await db.Categories.FindAsync(new object[] { id }, ct);

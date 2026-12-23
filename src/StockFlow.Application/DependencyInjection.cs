@@ -3,13 +3,20 @@ using Microsoft.Extensions.DependencyInjection;
 using StockFlow.Application.Interfaces;
 using StockFlow.Application.Mapping;
 using StockFlow.Application.Services;
+using StockFlow.Application.Settings;
+
 namespace StockFlow.Application;
 
 public static class DependencyInjection
 {
-public static void AddApplicationServices(this IServiceCollection services, IConfiguration config)
-{
-services.AddAutoMapper(typeof(MappingProfile));
-services.AddScoped<IProductService, ProductService>();
-}
+    public static void AddApplicationServices(this IServiceCollection services, IConfiguration config)
+    {
+        services.AddAutoMapper(typeof(MappingProfile));
+        services.AddScoped<IProductService, ProductService>();
+        services.AddOptions<JwtSettings>().Bind(config.GetSection(JwtSettings.Section)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IStockService, StockService>();
+        services.AddScoped<ICategoryService, CategoryService>();
+    }
 }
