@@ -49,7 +49,7 @@ public class ProductService : IProductService
         mapper.Map(dto, p);
         await uow.SaveChangesAsync(ct);
     }
-    
+
 
     public async Task<ProductReadDto> CreateAsync(ProductCreateDto dto, CancellationToken ct)
     {
@@ -61,6 +61,16 @@ public class ProductService : IProductService
         products.Add(product);
         await uow.SaveChangesAsync(ct);
         return mapper.Map<ProductReadDto>(product);
+    }
+    public async Task DeleteAsync(int id, CancellationToken ct)
+    {
+        var product = await products.GetByIdAsync(id, ct);
+
+        if (product is null)
+            throw new NotFoundException("Produit", id);
+
+        await products.DeleteAsync(product, ct);
+        await uow.SaveChangesAsync(ct);
     }
     public async Task<int> RecordMovementAsync(int productId,
     MovementCreateDto dto, int? userId, CancellationToken ct)

@@ -9,5 +9,6 @@ public interface IProductService
     Task<List<ProductReadDto>> GetLowStockAsync(CancellationToken ct);
     Task<ProductReadDto> CreateAsync(ProductCreateDto dto, CancellationToken ct);
     Task UpdateAsync(int id, ProductUpdateDto dto, CancellationToken ct);
+    Task DeleteAsync(int id, CancellationToken ct);
     Task<int> RecordMovementAsync(int productId, MovementCreateDto dto, int? userId, CancellationToken ct);
 }

@@ -4,10 +4,13 @@ namespace StockFlow.Application.Interfaces;
 
 public interface IProductRepository
 {
-Task<List<Product>> GetAllAsync(CancellationToken ct);
-Task<Product?> GetDetailsAsync(int id, CancellationToken ct);
-Task<Product?> GetByIdAsync(int id, CancellationToken ct);
-Task<List<Product>> GetLowStockAsync(CancellationToken ct);
-Task<bool> SkuExistsAsync(string sku, CancellationToken ct);
-void Add(Product product);
+    Task<List<Product>> GetAllAsync(CancellationToken ct);
+    Task<Product?> GetDetailsAsync(int id, CancellationToken ct);
+    Task<Product?> GetByIdAsync(int id, CancellationToken ct);
+    Task<List<Product>> GetLowStockAsync(CancellationToken ct);
+    Task<bool> SkuExistsAsync(string sku, CancellationToken ct);
+    Task<bool> ExistsAsync(int id, CancellationToken ct);
+    Task DeleteAsync(Product product, CancellationToken ct);
+    Task<List<StockMovement>> GetMovementsAsync(int productId, CancellationToken ct);
+    void Add(Product product);
 }

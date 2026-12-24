@@ -5,53 +5,46 @@ using StockFlow.Domain.Exceptions;
 
 namespace StockFlow.Api.Errors;
 
-public class DomainExceptionHandler : IExceptionHandler
+public class DomainExceptionHandler(
+    IProblemDetailsService problemDetails,
+    ILogger<DomainExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext ctx,
         Exception ex,
         CancellationToken ct)
     {
-        Console.WriteLine("========== CUSTOM HANDLER ==========");
-        Console.WriteLine($"Exception: {ex.GetType().FullName}");
-        Console.WriteLine($"Message: {ex.Message}");
-
         var (status, title) = ex switch
         {
+            NotFoundException => (StatusCodes.Status404NotFound, "Ressource introuvable"),
+            ConflictException => (StatusCodes.Status409Conflict, "Conflit"),
+            BusinessRuleException => (StatusCodes.Status422UnprocessableEntity, "Règle métier non respectée"),
             UnauthorizedException => (StatusCodes.Status401Unauthorized, "Authentification refusée"),
-            NotFoundException =>
-                (404, "Ressource introuvable"),
-
-            ConflictException =>
-                (409, "Conflit"),
-
-            BusinessRuleException =>
-                (422, "Règle métier non respectée"),
-
             _ => (0, "")
         };
 
         if (status == 0)
-        {
-            Console.WriteLine("Exception non reconnue.");
             return false;
-        }
+
+        logger.LogWarning(
+            "Refus métier {Status} sur {Method} {Path} : {Reason}",
+            status,
+            ctx.Request.Method,
+            ctx.Request.Path,
+            ex.Message);
 
         ctx.Response.StatusCode = status;
 
-        var problem = new ProblemDetails
+        return await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {
-            Type = "about:blank",
-            Title = title,
-            Status = status,
-            Detail = ex.Message,
-            Instance = ctx.Request.Path
-        };
-
-        await ctx.Response.WriteAsJsonAsync(problem, ct);
-
-        Console.WriteLine("========== RESPONSE WRITTEN ==========");
-
-        return true;
+            HttpContext = ctx,
+            Exception = ex,
+            ProblemDetails = new ProblemDetails
+            {
+                Status = status,
+                Title = title,
+                Detail = ex.Message
+            }
+        });
     }
 }
