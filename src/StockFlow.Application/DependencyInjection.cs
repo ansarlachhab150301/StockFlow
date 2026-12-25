@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using StockFlow.Application.Interfaces;
 using StockFlow.Application.Mapping;
 using StockFlow.Application.Services;
 using StockFlow.Application.Settings;
@@ -12,6 +11,7 @@ public static class DependencyInjection
     public static void AddApplicationServices(this IServiceCollection services, IConfiguration config)
     {
         services.AddAutoMapper(typeof(MappingProfile));
+        services.AddMemoryCache();
         services.AddScoped<IProductService, ProductService>();
         services.AddOptions<JwtSettings>().Bind(config.GetSection(JwtSettings.Section)).ValidateDataAnnotations().ValidateOnStart();
         services.AddScoped<IAuthService, AuthService>();

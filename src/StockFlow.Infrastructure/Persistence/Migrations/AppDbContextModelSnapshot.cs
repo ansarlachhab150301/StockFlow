@@ -76,9 +76,7 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("SYSUTCDATETIME()");
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
                         .HasMaxLength(500)
@@ -117,6 +115,10 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CategoryId");
 
+                    b.HasIndex("Name");
+
+                    b.HasIndex("Price");
+
                     b.HasIndex("Sku")
                         .IsUnique();
 
@@ -142,7 +144,7 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                         {
                             Id = 2,
                             Barcode = "BRC-002",
-                            CategoryId = 2,
+                            CategoryId = 1,
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             Name = "Souris sans fil",
@@ -155,7 +157,7 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                         {
                             Id = 3,
                             Barcode = "BRC-003",
-                            CategoryId = 3,
+                            CategoryId = 2,
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             Name = "Écran 27 pouces",
@@ -339,7 +341,7 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                     b.HasOne("StockFlow.Domain.Entities.Category", "Category")
                         .WithMany("Products")
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("StockFlow.Domain.Entities.Supplier", null)

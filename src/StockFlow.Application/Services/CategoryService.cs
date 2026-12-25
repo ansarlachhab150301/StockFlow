@@ -1,24 +1,20 @@
-using StockFlow.Application.DTOs;
-using StockFlow.Application.Interfaces;
-using StockFlow.Domain.Entities;
-using StockFlow.Domain.Exceptions;
+using AutoMapper;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace StockFlow.Application.Services;
 
 public class CategoryService(
     ICategoryRepository categoryRepository,
-    IUnitOfWork unitOfWork) : ICategoryService
+    IUnitOfWork unitOfWork, IMapper mapper, IMemoryCache cache) : ICategoryService
 {
-    public async Task<IReadOnlyList<CategoryReadDto>> GetAllAsync(
-        CancellationToken ct)
+    private const string CacheKey = "categories:all";
+    public async Task<IReadOnlyList<CategoryReadDto>> GetAllAsync(CancellationToken ct)
     {
-        var categories = await categoryRepository.GetAllAsync(ct);
-
-        return categories.Select(c => new CategoryReadDto
-        {
-            Id = c.Id,
-            Name = c.Name
-        }).ToList();
+        if (cache.TryGetValue(CacheKey, out IReadOnlyList<CategoryReadDto>? cached) && cached is not null)
+            return cached; // aucune requête SQL
+        var list = mapper.Map<List<CategoryReadDto>>(await categoryRepository.GetAllAsync(ct));
+        cache.Set(CacheKey, (IReadOnlyList<CategoryReadDto>)list, TimeSpan.FromMinutes(10));
+        return list;
     }
 
     public async Task<CategoryReadDto> GetByIdAsync(
@@ -55,6 +51,7 @@ public class CategoryService(
 
         await categoryRepository.AddAsync(category, ct);
         await unitOfWork.SaveChangesAsync(ct);
+        cache.Remove(CacheKey);
 
         return new CategoryReadDto
         {
@@ -84,6 +81,7 @@ public class CategoryService(
 
         await categoryRepository.UpdateAsync(category, ct);
         await unitOfWork.SaveChangesAsync(ct);
+        cache.Remove(CacheKey);
     }
 
     public async Task DeleteAsync(int id, CancellationToken ct)
@@ -95,5 +93,6 @@ public class CategoryService(
 
         await categoryRepository.DeleteAsync(category, ct);
         await unitOfWork.SaveChangesAsync(ct);
+        cache.Remove(CacheKey);
     }
 }

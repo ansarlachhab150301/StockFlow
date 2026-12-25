@@ -1,26 +1,28 @@
-using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
+using StockFlow.Api.Extensions;
 using StockFlow.Api.Security;
-using StockFlow.Application.DTOs;
 using StockFlow.Application.Interfaces;
 namespace StockFlow.Api.Controllers;
 
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/[controller]")]
-[Authorize] // fermé par défaut
+[Authorize]
 [Produces("application/json")]
 public class ProductsController(IProductService service) : ControllerBase
 {
-    /// <summary>Liste le catalogue. Accès public.</summary>
-    /// <param name="search">Texte dans le nom, ou SKU exact.</param>
-    /// <param name="activeOnly">true : seulement les produits actifs.</param>
+    /// <summary>Liste le catalogue, page par page. Accès public, mis en cache 30 secondes.</summary>
+    /// <remarks>Tri : name, price, quantity ; préfixe - pour l'ordre décroissant.</remarks>
+    /// <response code="400">pageSize hors de l'intervalle 1 à 100.</response>
     [AllowAnonymous]
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<ProductReadDto>>> GetAll(
-    [FromQuery] string? search, [FromQuery] bool activeOnly, CancellationToken ct)
-    => Ok(await service.GetAllAsync(ct));
+    [OutputCache(PolicyName = "Catalog")] // nouveau
+    [ProducesResponseType<PagedResult<ProductReadDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedResult<ProductReadDto>>> GetAll(
+    [FromQuery] ProductQuery query, CancellationToken ct)
+    => Ok(await service.GetPagedAsync(query, ct));
     /// <summary>Retourne un produit par son identifiant. Accès public.</summary>
     /// <response code="404">Le produit n'existe pas.</response>
     [AllowAnonymous]
@@ -36,7 +38,7 @@ public class ProductsController(IProductService service) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ProductDetailsDto>> GetDetails(int id, CancellationToken ct)
     => Ok(await service.GetDetailsAsync(id, ct));
-    /// <summary>Liste les produits actifs sous leur seuil de réapprovisionnement.</summary>
+    /// <summary>Liste les produits actifs sous leur seuil de réapprovisionnement (200 au plus).</summary>
     [HttpGet("low-stock")]
     public async Task<ActionResult<IReadOnlyList<ProductReadDto>>> GetLowStock(CancellationToken ct)
     => Ok(await service.GetLowStockAsync(ct));
@@ -47,6 +49,7 @@ public class ProductsController(IProductService service) : ControllerBase
     /// <response code="409">Ce SKU existe déjà.</response>
     [Authorize(Policy = Policies.CanManageCatalog)]
     [HttpPost]
+    [EvictCatalog] // nouveau
     [ProducesResponseType<ProductReadDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -55,13 +58,14 @@ public class ProductsController(IProductService service) : ControllerBase
         var created = await service.CreateAsync(dto, ct);
         return CreatedAtAction(nameof(GetById), new { id = created.Id, version = "1.0" }, created);
     }
+
     /// <summary>Modifie un produit. La quantité ne change que par un mouvement.</summary>
     [Authorize(Policy = Policies.CanManageCatalog)]
     [HttpPut("{id:int}")]
+    [EvictCatalog] // nouveau
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, ProductUpdateDto dto, CancellationToken ct)
-
     {
         await service.UpdateAsync(id, dto, ct);
         return NoContent();
@@ -70,6 +74,7 @@ public class ProductsController(IProductService service) : ControllerBase
     /// <response code="409">Le produit a des mouvements : désactivez-le.</response>
     [Authorize(Roles = Roles.Admin)]
     [HttpDelete("{id:int}")]
+    [EvictCatalog] // nouveau
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)

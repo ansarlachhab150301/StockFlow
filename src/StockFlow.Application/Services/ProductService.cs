@@ -1,9 +1,5 @@
 
 using AutoMapper;
-using StockFlow.Application.DTOs;
-using StockFlow.Application.Interfaces;
-using StockFlow.Domain.Entities;
-using StockFlow.Domain.Exceptions;
 namespace StockFlow.Application.Services;
 
 public class ProductService : IProductService
@@ -21,11 +17,8 @@ public class ProductService : IProductService
         this.uow = uow;
     }
 
-    public async Task<List<ProductReadDto>> GetAllAsync(CancellationToken ct)
-    {
-        var list = await products.GetAllAsync(ct);
-        return list.Select(p => p.ToReadDto()).ToList();
-    }
+    public Task<PagedResult<ProductReadDto>> GetPagedAsync(ProductQuery query, CancellationToken ct)
+    => products.GetPagedAsync(query, ct);
 
     public async Task<ProductDetailsDto> GetDetailsAsync(int id, CancellationToken ct)
     {
