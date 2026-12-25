@@ -1,8 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using StockFlow.Application.Interfaces;
-using StockFlow.Infrastructure.Persistence;
 using StockFlow.Infrastructure.Repositories;
 using StockFlow.Infrastructure.Security;
 
@@ -14,10 +11,9 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlServer(
-                configuration.GetConnectionString("Default")
-            ));
+        services.AddDbContext<AppDbContext>(o =>
+            o.UseSqlServer(configuration.GetConnectionString("Default"),
+            sql => sql.EnableRetryOnFailure()));
 
         services.AddScoped<IUnitOfWork>(provider =>
             provider.GetRequiredService<AppDbContext>());
